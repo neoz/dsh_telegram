@@ -7,7 +7,7 @@ import { sanitizeFilename } from './media.ts'
 import type { TelegramApi } from './telegram-api.ts'
 
 export interface TelegramUser { id: number; is_bot: boolean; username?: string; first_name: string }
-interface Entity { type: string; offset: number; length: number }
+interface Entity { type: string; offset: number; length: number; user?: { id: number } }
 /** `file_unique_id` stays the same for one file across messages and bots, unlike `file_id`. */
 interface FileRef { file_id: string; file_unique_id: string }
 interface VideoRef extends FileRef { duration: number; file_size?: number; thumbnail?: FileRef }
@@ -56,10 +56,13 @@ export interface ParseOptions {
   log: { warn(msg: string): void }
 }
 
-export function hasBotMention(text: string | undefined, entities: Entity[] | undefined, botUsername: string): boolean {
+/** Telegram Desktop may send a mention picked from its suggestions as a `text_mention` carrying the bot's id. */
+export function hasBotMention(text: string | undefined, entities: Entity[] | undefined, botUsername: string, botId: number): boolean {
   if (text === undefined || entities === undefined) return false
   const wanted = `@${botUsername}`.toLowerCase()
-  return entities.some(e => e.type === 'mention' && text.slice(e.offset, e.offset + e.length).toLowerCase() === wanted)
+  return entities.some(e => e.type === 'text_mention'
+    ? e.user?.id === botId
+    : e.type === 'mention' && text.slice(e.offset, e.offset + e.length).toLowerCase() === wanted)
 }
 
 export function stripBotMention(text: string, botUsername: string): string {
@@ -256,8 +259,8 @@ export function toInbound(message: TelegramMessage, deps: ToInboundDeps): ChatIn
   if (sender === undefined || sender.is_bot) return undefined
   const isGroup = message.chat.type !== 'private'
   const addressed = !isGroup
-    || hasBotMention(message.text, message.entities, deps.botUsername)
-    || hasBotMention(message.caption, message.caption_entities, deps.botUsername)
+    || hasBotMention(message.text, message.entities, deps.botUsername, deps.botId)
+    || hasBotMention(message.caption, message.caption_entities, deps.botUsername, deps.botId)
     || message.reply_to_message?.from?.id === deps.botId
   return {
     chatKey: chatKey('telegram', message.chat.id),

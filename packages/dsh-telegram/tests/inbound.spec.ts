@@ -24,9 +24,14 @@ function msg(extra: Partial<TelegramMessage>, type: TelegramMessage['chat']['typ
 describe('mentions and names', () => {
   it('detects a mention entity for the bot only', () => {
     const entities = [{ type: 'mention', offset: 0, length: 7 }]
-    expect(hasBotMention('@dshbot hi', entities, 'dshbot')).toBe(true)
-    expect(hasBotMention('@other hi', [{ type: 'mention', offset: 0, length: 6 }], 'dshbot')).toBe(false)
-    expect(hasBotMention(undefined, undefined, 'dshbot')).toBe(false)
+    expect(hasBotMention('@dshbot hi', entities, 'dshbot', 1)).toBe(true)
+    expect(hasBotMention('@other hi', [{ type: 'mention', offset: 0, length: 6 }], 'dshbot', 1)).toBe(false)
+    expect(hasBotMention(undefined, undefined, 'dshbot', 1)).toBe(false)
+  })
+  it('detects a text_mention linking the bot id, as Telegram Desktop sends a picked suggestion', () => {
+    const linking = (id: number) => [{ type: 'text_mention', offset: 0, length: 7, user: { id } }]
+    expect(hasBotMention('@dshbot hi', linking(1), 'dshbot', 1)).toBe(true)
+    expect(hasBotMention('Ann hi', linking(7), 'dshbot', 1)).toBe(false)
   })
   it('strips the mention and trims', () => {
     expect(stripBotMention('@dshbot  hello', 'dshbot')).toBe('hello')
