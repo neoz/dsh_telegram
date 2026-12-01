@@ -1,21 +1,17 @@
 # build-and-push.ps1
-# Build the dsh-telegram and dsh-zalo images (linux/arm64) tagged :latest and push them to GitHub Container Registry (ghcr.io).
-# -Target telegram or -Target zalo builds only that one.
+# Build the dsh-telegram image (linux/arm64) tagged :latest and push it to GitHub Container Registry (ghcr.io).
 
 param(
     [string]$Registry = "ghcr.io",
     [string]$Owner = "neoz",
-    [ValidateSet("all", "telegram", "zalo")]
-    [string]$Target = "all",
     [switch]$NoPush
 )
 
 $ErrorActionPreference = "Stop"
 
 $Images = @(
-    @{ Name = "telegram"; Image = "dsh-telegram"; Dockerfile = "docker/Dockerfile" },
-    @{ Name = "zalo"; Image = "dsh-zalo"; Dockerfile = "docker/zalo.Dockerfile" }
-) | Where-Object { $Target -eq "all" -or $_.Name -eq $Target }
+    @{ Image = "dsh-telegram"; Dockerfile = "docker/Dockerfile" }
+)
 
 # Ensure QEMU is set up for cross-platform builds
 Write-Host "Setting up QEMU for cross-platform builds ..." -ForegroundColor Cyan
